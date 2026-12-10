@@ -34,7 +34,7 @@
 <div class="field"><label for="review">후기 <span class="hint">(스포일러 주의)</span></label><textarea id="review" placeholder="몰입도, 연출, 문제 구성, 난이도 등 자유롭게 기록해 보세요." maxlength="10000" required></textarea></div>
 <button class="primary" id="submitButton" type="submit">＋ 후기 저장하기</button><button class="secondary" id="cancelButton" type="button" hidden>수정 취소</button><p class="note">기록은 현재 브라우저에 저장됩니다.</p><p class="status" id="status" role="status"></p>
 </form></section>
-<section aria-labelledby="listTitle"><div class="list-head"><div><div class="kicker">MY COLLECTION</div><h2 id="listTitle">나의 탈출 기록</h2></div><div class="sort"><label for="sort">정렬</label><select id="sort" aria-label="후기 정렬"><option value="newest">최근 작성순</option><option value="high">별점 높은순</option><option value="low">별점 낮은순</option></select></div></div><div class="cards" id="cards"></div><nav id="pagination" class="pagination" aria-label="후기 페이지 이동" hidden></nav><p id="pageInfo" class="page-info" role="status" hidden></p></section>
+<section aria-labelledby="listTitle"><div class="list-head"><div><div class="kicker">MY COLLECTION</div><h2 id="listTitle">나의 탈출 기록</h2></div><div class="sort"><label for="sort">정렬</label><select id="sort" aria-label="후기 정렬"><option value="newest">최근 작성순</option><option value="date-newest">탈출 날짜 최신순</option><option value="date-oldest">탈출 날짜 오래된순</option><option value="high">별점 높은순</option><option value="low">별점 낮은순</option></select></div></div><div class="cards" id="cards"></div><nav id="pagination" class="pagination" aria-label="후기 페이지 이동" hidden></nav><p id="pageInfo" class="page-info" role="status" hidden></p></section>
 </div></main>
 <footer class="footer"><div class="wrap"><span>ESCAPE LOG © Personal Archive</span><span>EVERY ESCAPE HAS A STORY.</span></div></footer>
 <template id="emptyTemplate"><div class="empty"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h4"/></svg><h3>아직 기록된 후기가 없어요.</h3><p>새 후기 작성 폼에서 첫 번째 탈출 기록을 남겨보세요.</p></div></template>
@@ -79,7 +79,15 @@ function render(){
   $('total').textContent=reviews.length;
   $('average').textContent=reviews.length?`${(reviews.reduce((sum,r)=>sum+r.rating,0)/reviews.length).toFixed(1)} / 5`:'—';
   $('shops').textContent=new Set(reviews.map(r=>r.store.trim().replace(/\s+/g,' ').toLowerCase())).size;
-  const sorted=[...reviews].sort((a,b)=>{const recent=b.createdAt-a.createdAt||b.order-a.order;if($('sort').value==='high')return b.rating-a.rating||recent;if($('sort').value==='low')return a.rating-b.rating||recent;return recent;});
+  const sortMode=$('sort').value;
+  const sorted=[...reviews].sort((a,b)=>{
+    const recent=b.createdAt-a.createdAt||b.order-a.order;
+    if(sortMode==='date-newest')return b.date.localeCompare(a.date)||recent;
+    if(sortMode==='date-oldest')return a.date.localeCompare(b.date)||recent;
+    if(sortMode==='high')return b.rating-a.rating||recent;
+    if(sortMode==='low')return a.rating-b.rating||recent;
+    return recent;
+  });
   renderPagination(sorted.length);
   const cards=$('cards');cards.replaceChildren();
   if(!sorted.length){cards.append($('emptyTemplate').content.cloneNode(true));return;}
